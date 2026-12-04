@@ -5,7 +5,7 @@
 //! Nothing on the wire says a name. The transport reports the socket peer as
 //! `peer.address`, and this asks the [`Resolver`] the node is given for the
 //! `PTR` record behind it — which is why the claim is *detected*, read out
-//! of what is there, and never passed ([`xcore::mechanism::dns`]).
+//! of what is there, and never passed ([`mechanism`]).
 //!
 //! A reverse record is written by whoever holds the reverse zone for the
 //! address, which for most of the internet is not the peer's owner, and for
@@ -36,6 +36,20 @@ use identify::{IdentifyError, Presented, StreamArrival, TransportIdentifier};
 pub use resolver::{Resolver, StaticResolver};
 use xcore::{Arriving, Mechanism};
 
+/// The mechanism this module implements, declared here.
+///
+/// The peer's reverse-resolved name, from the resolver the node is given.
+#[must_use]
+pub fn mechanism() -> Mechanism {
+    Mechanism::declare(
+        env!("CARGO_PKG_NAME"),
+        "dns",
+        xcore::IdentityClass::SharedSecret,
+        xcore::Layer::Transport,
+        xcore::Assurance::Identifies,
+    )
+}
+
 /// Reads the peer's reverse name through the node's resolver.
 pub struct DnsIdentifier {
     resolver: Box<dyn Resolver>,
@@ -53,7 +67,7 @@ impl DnsIdentifier {
 
 impl TransportIdentifier for DnsIdentifier {
     fn mechanism(&self) -> Mechanism {
-        xcore::mechanism::dns()
+        crate::mechanism()
     }
 
     fn identify(&self, arrival: &StreamArrival<'_>) -> Result<Option<Presented>, IdentifyError> {
