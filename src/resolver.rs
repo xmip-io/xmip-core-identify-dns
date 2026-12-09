@@ -124,7 +124,7 @@ mod tests {
         );
         assert_eq!(
             Resolver::forward(&table, "elsewhere").expect("the resolver should answer"),
-            [] as [std::net::IpAddr; 0]
+            [] as [IpAddr; 0]
         );
     }
 
