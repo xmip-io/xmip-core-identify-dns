@@ -55,6 +55,13 @@ pub struct DnsIdentifier {
     resolver: Box<dyn Resolver>,
 }
 
+/// The resolver is the node's, and says nothing of itself.
+impl std::fmt::Debug for DnsIdentifier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DnsIdentifier").finish_non_exhaustive()
+    }
+}
+
 impl DnsIdentifier {
     /// Resolve through this.
     #[must_use]
@@ -116,7 +123,7 @@ mod tests {
     }
 
     fn address(text: &str) -> IpAddr {
-        text.parse().expect("an address")
+        text.parse().expect("the text should be an address")
     }
 
     /// One Party whose reverse and forward agree, one whose reverse zone
@@ -139,8 +146,8 @@ mod tests {
 
         let claim = identifier()
             .identify(&arrival)
-            .expect("read")
-            .expect("a claim");
+            .expect("the arrival should be read")
+            .expect("the arrival should carry a claim");
 
         assert_eq!(claim.value, "mail.party-x.example");
         assert_eq!(claim.established, xcore::Established::Detected);
@@ -160,7 +167,12 @@ mod tests {
         let facts = facts(&[("peer.address", "203.0.113.9")]);
         let arrival = StreamArrival::new(Arriving::Pushed, "smtp://xmip/in", &facts);
 
-        assert!(identifier().identify(&arrival).expect("read").is_none());
+        assert!(
+            identifier()
+                .identify(&arrival)
+                .expect("the arrival should be read")
+                .is_none()
+        );
     }
 
     #[test]
@@ -168,11 +180,21 @@ mod tests {
         let facts = facts(&[("peer.address", "198.51.100.17")]);
         let arrival = StreamArrival::new(Arriving::Pushed, "smtp://xmip/in", &facts);
 
-        assert!(identifier().identify(&arrival).expect("read").is_none());
+        assert!(
+            identifier()
+                .identify(&arrival)
+                .expect("the arrival should be read")
+                .is_none()
+        );
 
         let arrival = StreamArrival::new(Arriving::Pushed, "smtp://xmip/in", &[]);
 
-        assert!(identifier().identify(&arrival).expect("read").is_none());
+        assert!(
+            identifier()
+                .identify(&arrival)
+                .expect("the arrival should be read")
+                .is_none()
+        );
     }
 
     #[test]
@@ -180,7 +202,9 @@ mod tests {
         let facts = facts(&[("peer.address", "not-an-address")]);
         let arrival = StreamArrival::new(Arriving::Pushed, "smtp://xmip/in", &facts);
 
-        let failure = identifier().identify(&arrival).expect_err("not an address");
+        let failure = identifier()
+            .identify(&arrival)
+            .expect_err("a peer that is not an address should be refused");
 
         assert_eq!(
             failure.to_string(),
@@ -193,6 +217,11 @@ mod tests {
         let facts = facts(&[("peer.address", "192.0.2.10")]);
         let arrival = StreamArrival::new(Arriving::Scheduled, "imap://mail/inbox", &facts);
 
-        assert!(identifier().identify(&arrival).expect("read").is_none());
+        assert!(
+            identifier()
+                .identify(&arrival)
+                .expect("the arrival should be read")
+                .is_none()
+        );
     }
 }
