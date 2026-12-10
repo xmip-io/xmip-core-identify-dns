@@ -74,8 +74,8 @@ impl StaticResolver {
 
     /// This name resolves to this address, among whatever else it resolves to.
     #[must_use]
-    pub fn forward(mut self, name: impl Into<String>, address: IpAddr) -> Self {
-        self.forward.push((crate::canonical(&name.into()), address));
+    pub fn forward(mut self, name: &str, address: IpAddr) -> Self {
+        self.forward.push((crate::canonical(name), address));
         self
     }
 }
@@ -90,12 +90,14 @@ impl Resolver for StaticResolver {
     }
 
     fn forward(&self, name: &str) -> Result<Vec<IpAddr>, IdentifyError> {
-        let name = crate::canonical(name);
+        // Each candidate is canonical already, so comparing it without case
+        // to the name's canonical span is comparing the two canonical forms.
+        let name = name.trim().trim_end_matches('.');
 
         Ok(self
             .forward
             .iter()
-            .filter(|(candidate, _)| *candidate == name)
+            .filter(|(candidate, _)| candidate.eq_ignore_ascii_case(name))
             .map(|(_, address)| *address)
             .collect())
     }
@@ -107,28 +109,28 @@ mod tests {
 
     #[test]
     fn a_static_table_answers_both_directions_and_nothing_it_was_not_told() {
-        let loopback: IpAddr = "127.0.0.1".parse().expect("an address");
+        let loopback: IpAddr = "127.0.0.1".parse().expect("the text should be an address");
         let table = StaticResolver::new()
             .reverse(loopback, "localhost.")
             .forward("LOCALHOST", loopback);
 
         assert_eq!(
-            Resolver::reverse(&table, loopback).expect("asked"),
+            Resolver::reverse(&table, loopback).expect("the resolver should answer"),
             Some("localhost.".to_string())
         );
         assert_eq!(
-            Resolver::forward(&table, "localhost.").expect("asked"),
+            Resolver::forward(&table, "localhost.").expect("the resolver should answer"),
             vec![loopback]
         );
         assert_eq!(
-            Resolver::forward(&table, "elsewhere").expect("asked"),
-            [] as [std::net::IpAddr; 0]
+            Resolver::forward(&table, "elsewhere").expect("the resolver should answer"),
+            [] as [IpAddr; 0]
         );
     }
 
     #[test]
     fn the_system_forward_lookup_finds_localhost_and_nothing_for_nonsense() {
-        let answers = forward_by_system("localhost").expect("asked");
+        let answers = forward_by_system("localhost").expect("the resolver should answer");
 
         assert!(
             answers.iter().all(IpAddr::is_loopback),
